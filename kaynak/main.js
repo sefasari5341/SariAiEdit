@@ -57,7 +57,18 @@ function createWindow() {
   });
 }
 
+// Program yalnız bir kez açılır: ikinci açılışta var olan pencere öne gelir
+const ilk = app.requestSingleInstanceLock();
+if (!ilk) app.quit();
+app.on('second-instance', () => {
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+});
+
 app.whenReady().then(() => {
+  if (!ilk) return;
   Menu.setApplicationMenu(null);
   protocol.handle('app', (req) => {
     const u = new URL(req.url);
