@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SarıAiEdit video düzenleyici</title>
+<meta name="claude:search" content="SarıAiEdit, tarayıcıda çalışan çok katmanlı bir video düzenleyici. Video, ses ve görselleri sürükleyip bırakarak timeline'a yerleştirir, klipleri keser, kırpar, taşır ve sonucu MP4 olarak dışa aktarırsın. Koyu temalı, masaüstü kurgu programlarına benzeyen bir arayüzü var. Video editor, timeline editor, montaj programı.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-start" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 6l-9 6 9 6z" fill="currentColor"/></symbol>
+    <symbol id="i-end" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M6 6l9 6-9 6z" fill="currentColor"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.4L20 18M8.2 15.6L20 6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 13.5L4.5 9 9 4.5"/><path d="M4.5 9H15a5 5 0 010 10h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 13.5L19.5 9 15 4.5"/><path d="M19.5 9H9a5 5 0 000 10h3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5.5V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h.5"/></symbol>
+    <symbol id="i-trimL" viewBox="0 0 24 24"><path d="M8 4v16"/><path d="M8 7h10v10H8"/><path d="M3 12h3"/></symbol>
+    <symbol id="i-trimR" viewBox="0 0 24 24"><path d="M16 4v16"/><path d="M16 7H6v10h10"/><path d="M21 12h-3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M4 4l16 16"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5a3.5 3.5 0 010 5M18.5 7a7 7 0 010 10"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-5-5-9.5 9"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5L12 4l4.5 4.5M4.5 15v3.5a1 1 0 001 1h13a1 1 0 001-1V15"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 15v3.5a1 1 0 001 1h13a1 1 0 001-1V15"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 4.5v7a6 6 0 0012 0v-7"/><path d="M6 8.5h3.5M14.5 8.5H18M9.5 4.5v7a2.5 2.5 0 005 0v-7"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3.5 12h17M7.5 8l-4 4 4 4M16.5 8l4 4-4 4"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M7 14h10"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 01-1 1H6a1 1 0 01-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 012-2h4l2 2h7a2 2 0 012 2v1"/><path d="M3.5 7v10a2 2 0 002 2h12l3-8H7l-3 8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.2 5.8L12 16.4l-5.2 2.9L8 13.5l-4.3-4 5.8-.7z"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><circle cx="9" cy="10" r="4.5"/><circle cx="15" cy="10" r="4.5"/><circle cx="12" cy="15" r="4.5"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3.5 12h1.5M7.5 8v8M11.5 4.5v15M15.5 8.5v7M19.5 10.5v3"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M13.5 6.5l4 4"/><path d="M17 3v3M15.5 4.5h3M20 8v2.5M18.8 9.2h2.5M9 3.5v2M8 4.5h2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 017.6-1.7"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 6L3.5 18H9zM15 6l5.5 12H15z"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2.5V18h15.5"/><path d="M2.5 6H18v15.5"/></symbol>
+    <symbol id="i-marker" viewBox="0 0 24 24"><path d="M6 3.5h12v12l-6 5-6-5z"/></symbol>
+    <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12.5h4M13 12.5h4M7 15.5h7"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <button class="icon-btn" id="homeBtn" title="Projelerim" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button>
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="18" height="14" rx="4" fill="#3a7bfd"/><rect x="11" y="5" width="18" height="14" rx="4" fill="var(--accent)" opacity=".92"/><path d="M17.5 9.5v5l4.3-2.5z" fill="#fff"/></svg>
+    <b>Sarı<span class="ai">Ai</span>Edit</b>
+  </div>
+  <input id="projName" class="proj" value="Adsız proje" aria-label="Proje adı" maxlength="80">
+  <div class="top-tools">
+    <button class="icon-btn" id="openBtn" title="Proje aç (Ctrl+O)"><svg class="ic"><use href="#i-open"/></svg></button>
+    <button class="icon-btn" id="saveBtn" title="Projeyi kaydet (Ctrl+S)"><svg class="ic"><use href="#i-save"/></svg><i class="dirty-dot" hidden></i></button>
+    <input type="file" id="projFile" accept=".sae" hidden>
+    <span class="top-sep"></span>
+    <button class="icon-btn" id="undoBtn" title="Geri al (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg></button>
+    <button class="icon-btn" id="redoBtn" title="Yinele (Ctrl+Y)"><svg class="ic"><use href="#i-redo"/></svg></button>
+    <button class="icon-btn" id="keysBtn" title="Klavye kısayolları"><svg class="ic"><use href="#i-keys"/></svg></button>
+    <claude-share></claude-share>
+    <button class="btn primary" id="exportBtn"><svg class="ic"><use href="#i-export"/></svg>Dışa aktar</button>
+  </div>
+</header>
+
+<div id="home" class="home" hidden>
+  <div class="home-in">
+    <div class="home-head">
+      <h1>Sarı<span class="ai">Ai</span>Edit</h1>
+      <button class="btn ghost" id="homeBack" hidden>Düzenlemeye dön</button>
+      <button class="btn ghost" id="homeOpen"><svg class="ic"><use href="#i-folder"/></svg>Proje aç</button>
+    </div>
+    <button class="home-new" id="homeNew"><span>+</span>Yeni proje</button>
+    <h2>Projelerim</h2>
+    <div class="home-grid" id="homeList"></div>
+    <p class="muted" id="homeEmpty" hidden>Henüz kayıtlı proje yok. Bir projeyi kaydettiğinde burada görünür.</p>
+  </div>
+</div>
+<main class="work">
+  <nav class="rail" aria-label="Bölümler">
+    <button class="on" data-pane="bin" title="Medya"><svg class="ic"><use href="#i-folder"/></svg><span>Medya</span></button>
+    <button data-pane="sound" title="Müzik ve ses efektleri"><svg class="ic"><use href="#i-wave"/></svg><span>Sesler</span></button>
+    <button data-pane="text" title="Yazı ve başlıklar"><svg class="ic"><use href="#i-text"/></svg><span>Yazı</span></button>
+    <button data-pane="sticker"><svg class="ic"><use href="#i-star"/></svg><span>Çıkartma</span></button>
+    <button data-pane="trans" title="Geçişler"><svg class="ic"><use href="#i-swap"/></svg><span>Geçiş</span></button>
+    <button data-pane="effect" title="Video efektleri"><svg class="ic"><use href="#i-sparkle"/></svg><span>Efekt</span></button>
+    <button data-pane="filter" title="Renk ve filtreler"><svg class="ic"><use href="#i-filter"/></svg><span>Filtre</span></button>
+    <button data-pane="subs"><svg class="ic"><use href="#i-cc"/></svg><span>Altyazı</span></button>
+  </nav>
+
+  <aside class="panel bin">
+    <div id="binPane">
+      <div class="panel-head">
+        <h2>Medya</h2>
+        <button class="btn sm" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>İçe aktar</button>
+      </div>
+      <div class="bin-scroll">
+        <button class="bin-empty" id="binEmpty">
+          <svg class="ic big"><use href="#i-upload"/></svg>
+          <b>Video, ses ve görselleri buraya sürükle</b>
+          <span>ya da seçmek için tıkla</span>
+          <small id="binNote">Dosyalar bilgisayarından çıkmaz, her şey tarayıcında çalışır.</small>
+        </button>
+        <div class="bin-list" id="binList"></div>
+      </div>
+    </div>
+    <div id="textPane" class="text-pane" hidden>
+      <div class="panel-head">
+        <h2>Yazı ve başlıklar</h2>
+        <button class="btn sm" id="addTextBtn"><svg class="ic"><use href="#i-plus"/></svg>Yazı ekle</button>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Bir stile tıklayınca oynatma kafasına eklenir. Timeline'a sürükleyip istediğin yere de bırakabilirsin.</p>
+        <div class="style-grid" id="styleGrid"></div>
+      </div>
+    </div>
+    <div id="soundPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Müzik ve sesler</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Bu sesleri SarıAiEdit kendisi üretir, başkasına ait kayıt değildir. Dinlemek için ▶, eklemek için + ya da timeline'a sürükle.</p>
+        <div id="recBox">
+          <h3 class="snd-h">Ses kaydı</h3>
+          <div class="tts-row">
+            <button class="btn sm" id="recBtn"><span class="rec-dot"></span><span id="recLbl">Kaydı başlat</span></button>
+            <label class="field check" title="Kayıt sırasında videoyu oynatır, böylece görüntüye bakarak konuşabilirsin"><span>Videoyla birlikte</span><input type="checkbox" id="recPlay" checked></label>
+          </div>
+          <p class="hint" id="recHint">Kayıt oynatma kafasının olduğu yere eklenir. Kulaklık takarsan videonun sesi kayda karışmaz.</p>
+        </div>
+        <div id="ttsBox" hidden>
+          <h3 class="snd-h">Türkçe seslendirme</h3>
+          <textarea id="ttsText" rows="3" placeholder="Seslendirilecek metni yaz" spellcheck="false"></textarea>
+          <div class="tts-row">
+            <select id="ttsVoice"><option value="fahrettin">Fahrettin</option><option value="fettah">Fettah</option></select>
+            <select id="ttsSpeed"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select>
+          </div>
+          <div class="tts-row">
+            <button class="btn ghost sm" id="ttsPlay"><svg class="ic"><use href="#i-play"/></svg>Dinle</button>
+            <button class="btn sm" id="ttsAdd"><svg class="ic"><use href="#i-plus"/></svg>Timeline'a ekle</button>
+          </div>
+          <label class="field check"><span>Yazısını altyazı olarak da ekle</span><input type="checkbox" id="ttsSub" checked></label>
+        </div>
+        <h3 class="snd-h">Müzik</h3>
+        <div class="snd-list" id="musicList"></div>
+        <h3 class="snd-h">Ses efektleri</h3>
+        <div class="snd-grid" id="sfxList"></div>
+      </div>
+    </div>
+    <div id="stickerPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Çıkartmalar ve şablonlar</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Çıkartmalar hareketlidir ve kendi sesiyle gelir. Tıklayınca oynatma kafasına eklenir, timeline'a da sürükleyebilirsin.</p>
+        <div class="stk-grid" id="stickerGrid"></div>
+        <h3 class="snd-h">Shorts şablonları</h3>
+        <p class="hint">Şablon projeyi dikey 9:16 yapar ve yazılarla çıkartmaları yeni katmanlara ekler. Yazıları seçip değiştirebilirsin.</p>
+        <div class="tpl-grid" id="tplGrid"></div>
+      </div>
+    </div>
+    <div id="subsPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Otomatik altyazı</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint" id="subsHint">Timeline'daki konuşmaları dinler, yazıya döker ve altyazı olarak ekler. İnternet gerekmez, her şey bilgisayarında yapılır.</p>
+        <div id="subsForm">
+          <label class="field col"><span>Konuşma dili</span><select id="subLang">
+            <option value="tr" selected>Türkçe</option><option value="en">İngilizce</option><option value="de">Almanca</option>
+            <option value="fr">Fransızca</option><option value="es">İspanyolca</option><option value="ar">Arapça</option><option value="ru">Rusça</option></select></label>
+          <label class="field col"><span>Altyazı görünümü</span><select id="subStyle">
+            <option value="caption" selected>Altyazı kutusu</option><option value="highlight">Sarı vurgu</option><option value="comic">Çizgi roman</option>
+            <option value="plain">Sade</option><option value="neon">Neon</option></select></label>
+          <label class="field col"><span>Bir seferde en çok</span><select id="subWords">
+            <option value="3">3 kelime (Shorts için)</option><option value="5" selected>5 kelime</option><option value="8">8 kelime</option></select></label>
+          <button class="btn" id="subGo"><svg class="ic"><use href="#i-wand"/></svg>Altyazıları oluştur</button>
+          <div class="ai-prog" id="subProg" hidden><div class="bar"><i></i></div><span></span></div>
+          <div class="fx-actions" id="subDone" hidden>
+            <button class="btn ghost sm" id="subSrt">SRT dosyası olarak kaydet</button>
+            <button class="btn ghost sm" id="subClear">Altyazıları kaldır</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="transPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Geçişler</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Bir geçişi timeline'daki klibin üstüne sürükle ya da klibi seçip geçişe tıkla. Klibin sağ yarısına bırakırsan çıkış geçişi olur.</p>
+        <div class="fx-grid" id="transGrid"></div>
+        <label class="field check fx-opt"><span>Geçiş sesi (vuuş)</span><input type="checkbox" id="transSound" checked></label>
+        <div class="fx-actions">
+          <button class="btn sm" id="transAll"><svg class="ic"><use href="#i-wand"/></svg>Tüm kesimlere uygula</button>
+          <button class="btn ghost sm" id="transClear">Geçişleri kaldır</button>
+        </div>
+      </div>
+    </div>
+    <div id="filterPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Renk ve filtreler</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Bir filtreyi klibin üstüne sürükle ya da klibi seçip filtreye tıkla. İnce ayarlar sağdaki panelde.</p>
+        <div class="fx-grid filters" id="filterGrid"></div>
+        <div class="fx-actions">
+          <button class="btn ghost sm" id="filterAll">Seçili filtreyi tüm kliplere uygula</button>
+        </div>
+      </div>
+    </div>
+    <div id="effectPane" class="fx-pane" hidden>
+      <div class="panel-head">
+        <h2>Video efektleri</h2>
+      </div>
+      <div class="bin-scroll">
+        <p class="hint">Efekt ayrı bir katmana eklenir ve süresince altındaki tüm görüntüyü etkiler. Tıklayınca oynatma kafasına eklenir, timeline'a da sürükleyebilirsin. Seçili efekt klibinin üstüne tıklarsan efekt değişir.</p>
+        <div class="eff-cats" id="effCats"></div>
+        <div class="fx-grid effects" id="effectGrid"></div>
+      </div>
+    </div>
+    <div id="soonPane" class="soon" hidden>
+      <div class="panel-head"><h2 id="soonTitle"></h2><span class="pill">Yakında</span></div>
+      <p id="soonText"></p>
+    </div>
+  </aside>
+
+  <section class="viewer" id="viewer">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="sel-box" id="selBox" hidden><i class="h"></i></div>
+    </div>
+    <div class="transport">
+      <div class="tc"><span id="tc">00:00:00</span><span class="sep">/</span><span id="td">00:00:00</span></div>
+      <div class="tbtns">
+        <button class="icon-btn" id="startBtn" title="Başa git (Home)"><svg class="ic"><use href="#i-start"/></svg></button>
+        <button class="icon-btn" id="prevBtn" title="Bir kare geri (←)"><svg class="ic"><use href="#i-back"/></svg></button>
+        <button class="play" id="playBtn" title="Oynat (Boşluk)"><svg class="ic"><use href="#i-play"/></svg></button>
+        <button class="icon-btn" id="nextBtn" title="Bir kare ileri (→)"><svg class="ic"><use href="#i-fwd"/></svg></button>
+        <button class="icon-btn" id="endBtn" title="Sona git (End)"><svg class="ic"><use href="#i-end"/></svg></button>
+      </div>
+      <div class="tright"><button class="icon-btn" id="fsBtn" title="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
+    </div>
+  </section>
+
+  <aside class="panel insp" id="insp"></aside>
+</main>
+
+<div class="splitter" id="splitter" title="Sürükleyerek timeline yüksekliğini değiştir"></div>
+
+<section class="tl-wrap" id="tlWrap">
+  <div class="tl-bar">
+    <button class="icon-btn" id="tUndo" title="Geri al (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg></button>
+    <button class="icon-btn" id="tRedo" title="Yinele (Ctrl+Y)"><svg class="ic"><use href="#i-redo"/></svg></button>
+    <span class="vsep"></span>
+    <button class="icon-btn" id="splitBtn" title="Oynatma kafasından böl (S)"><svg class="ic"><use href="#i-split"/></svg></button>
+    <button class="icon-btn" id="delBtn" title="Seçili klibi sil (Delete)"><svg class="ic"><use href="#i-trash"/></svg></button>
+    <button class="icon-btn" id="trimLBtn" title="Başını oynatma kafasına kadar kırp (Q)"><svg class="ic"><use href="#i-trimL"/></svg></button>
+    <button class="icon-btn" id="trimRBtn" title="Sonunu oynatma kafasından kırp (W)"><svg class="ic"><use href="#i-trimR"/></svg></button>
+    <button class="icon-btn" id="dupBtn" title="Çoğalt (Ctrl+D)"><svg class="ic"><use href="#i-dup"/></svg></button>
+    <button class="icon-btn" id="muteClipBtn" title="Klibin sesini kapat / aç (M)"><svg class="ic"><use href="#i-vol"/></svg></button>
+    <button class="icon-btn" id="textBtn" title="Yazı ekle (T)"><svg class="ic"><use href="#i-text"/></svg></button>
+    <span class="vsep"></span>
+    <button class="btn ghost sm" id="autoBtn" title="Seçili klibi otomatik böl"><svg class="ic"><use href="#i-wand"/></svg>Otomatik böl</button>
+    <span class="vsep"></span>
+    <button class="icon-btn on" id="snapBtn" title="Yakalama (N)"><svg class="ic"><use href="#i-magnet"/></svg></button>
+    <span class="grow"></span>
+    <button class="icon-btn" id="zoomOut" title="Uzaklaştır (-)"><svg class="ic"><use href="#i-minus"/></svg></button>
+    <input type="range" id="zoomRange" min="0.7" max="6.68" step="0.01" aria-label="Yakınlaştırma">
+    <button class="icon-btn" id="zoomIn" title="Yakınlaştır (+)"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="icon-btn" id="fitBtn" title="Tümünü sığdır"><svg class="ic"><use href="#i-fit"/></svg></button>
+  </div>
+  <div id="timeline" class="timeline"></div>
+</section>
+
+<div class="drop-overlay"><div><svg class="ic big"><use href="#i-upload"/></svg><b>Medya kutusuna eklemek için bırak</b><span>Timeline'ın üstüne bırakırsan doğrudan o noktaya yerleşir.</span></div></div>
+
+<div class="dlg-back" id="exportDlg" hidden>
+  <div class="dlg ex-dlg" role="dialog" aria-labelledby="exTitle">
+    <div class="dlg-head"><h2 id="exTitle">Dışa aktar</h2><button class="icon-btn" data-close title="Kapat" data-view="setup"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div data-view="setup">
+      <div class="ex-body">
+        <div class="ex-left">
+          <div class="ex-cover"><canvas id="exCover" width="320" height="180" title="Kapak resmi"></canvas></div>
+          <div class="row-btns"><button class="btn ghost sm" id="exCoverSet" title="Oynatma kafasındaki kareyi kapak yapar">Bu kareyi kapak yap</button><button class="btn ghost sm" id="exCoverSave" disabled>Kapağı kaydet (PNG)</button></div>
+          <small class="muted" id="exCoverInfo">Kapak seçilmedi. Videonun ilk karesi kullanılır.</small>
+          <p class="muted" id="exInfo"></p>
+          <label class="field check"><span>Yalnızca seçili klipleri dışa aktar</span><input type="checkbox" id="exSelOnly"></label>
+          <label class="field check"><span>Ses seviyesini eşitle (YouTube'un kullandığı -14 LUFS)</span><input type="checkbox" id="exLoud" checked></label>
+        </div>
+        <div class="ex-right">
+          <div class="ex-line"><span>Ad</span><input type="text" id="exName" maxlength="80" spellcheck="false"></div>
+          <div class="ex-line" id="exDirRow"><span>Konum</span><div class="ex-path"><span id="exDir" title=""></span><button class="icon-btn" id="exDirBtn" title="Klasörü değiştir"><svg class="ic"><use href="#i-folder"/></svg></button></div></div>
+          <section class="ex-sec" id="exVidSec">
+            <label class="ex-sec-h"><input type="checkbox" id="exVid" checked><b>Video</b><small>Görüntü ve ses birlikte</small></label>
+            <div class="ex-grid">
+              <span>Çözünürlük</span><select id="exRes"><option value="1">Proje boyutu</option><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">2K</option><option value="2160">4K</option><option value="4320">8K</option></select>
+              <span>Bit hızı</span><select id="exQuality"><option value="low">Daha düşük</option><option value="mid" selected>Önerilen</option><option value="high">Daha yüksek</option><option value="custom">Özel</option></select>
+              <span class="ex-custom" hidden>Özel bit hızı</span><div class="ex-custom ex-kbps" hidden><input type="number" id="exKbps" min="500" max="400000" step="500" value="20000"><em>kbps</em><select id="exRc"><option value="vbr">VBR (değişken)</option><option value="cbr">CBR (sabit)</option></select></div>
+              <span>Codec</span><select id="exCodec"><option value="h264">H.264 (her yerde açılır)</option><option value="hevc">HEVC / H.265 (daha küçük dosya)</option><option value="av1">AV1 (en küçük dosya)</option></select>
+              <span>Biçim</span><select id="exFmt"><option value="mp4">MP4</option><option value="mov">MOV</option></select>
+              <span>Kare hızı</span><select id="exFps"><option value="">Otomatik (kaynakla aynı)</option><option value="24/1">24 kare/sn</option><option value="25/1">25 kare/sn</option><option value="30000/1001">29,97 kare/sn</option><option value="30/1">30 kare/sn</option><option value="50/1">50 kare/sn</option><option value="60000/1001">59,94 kare/sn</option><option value="60/1">60 kare/sn</option></select>
+              <span>Ses</span><label class="ex-inline"><input type="checkbox" id="exVidAudio" checked> Videoda ses olsun <small>(kapalıysa yalnızca görüntü)</small></label>
+              <span>Kodlayıcı</span><label class="ex-inline"><input type="checkbox" id="exHw" checked> Ekran kartını kullan (hızlı) <small id="exHwInfo"></small></label>
+            </div>
+          </section>
+          <section class="ex-sec" id="exAudSec">
+            <label class="ex-sec-h"><input type="checkbox" id="exAud"><b>Yalnızca ses</b><small>Görüntüsüz ayrı ses dosyası</small></label>
+            <div class="ex-grid">
+              <span>Biçim</span><select id="exAFmt"><option value="mp3">MP3</option><option value="wav">WAV (kayıpsız)</option><option value="aac">AAC (M4A)</option><option value="flac">FLAC (kayıpsız, küçük)</option></select>
+            </div>
+          </section>
+          <section class="ex-sec" id="exGifSec">
+            <label class="ex-sec-h"><input type="checkbox" id="exGif"><b>GIF</b><small>Sessiz hareketli resim</small></label>
+            <div class="ex-grid">
+              <span>Çözünürlük</span><select id="exGifRes"><option value="240">240p</option><option value="320" selected>320p</option><option value="480">480p</option></select>
+            </div>
+          </section>
+          <label class="field col" id="exFormatRow" hidden><span>Dosya türü</span><select id="exFormat"></select></label>
+          <p class="hint warn" id="exNoSupport" hidden>Bu tarayıcı video kaydetmeyi desteklemiyor. Chrome ya da Edge ile dene.</p>
+        </div>
+      </div>
+      <div class="ex-foot">
+        <span class="muted" id="exEst"></span>
+        <div class="dlg-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="exStart"><svg class="ic"><use href="#i-export"/></svg>Dışa aktar</button></div>
+      </div>
+      <p class="hint" id="exHint" hidden></p>
+    </div>
+    <div data-view="progress" hidden>
+      <canvas id="exLive" class="ex-live"></canvas>
+      <div class="bar"><i id="exBar"></i></div>
+      <p class="muted center"><span id="exStage">Kaydediliyor</span> <b id="exPct">%0</b></p>
+      <div class="dlg-actions"><button class="btn ghost" id="exCancel">İptal</button></div>
+    </div>
+    <div data-view="done" hidden>
+      <video id="exVideo" class="ex-video" controls playsinline></video>
+      <p class="muted center" id="exDoneInfo"></p>
+      <ul class="ex-files" id="exFiles"></ul>
+      <p class="hint center" id="exSaveMsg"></p>
+      <div class="dlg-actions"><button class="btn ghost" data-close>Kapat</button><button class="btn ghost" id="exOpenDir"><svg class="ic"><use href="#i-folder"/></svg>Klasörü aç</button><button class="btn primary" id="exSave"><svg class="ic"><use href="#i-export"/></svg>Başka yere kaydet</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-back" id="nameDlg" hidden>
+  <div class="dlg" role="dialog" aria-labelledby="nTitle">
+    <div class="dlg-head"><h2 id="nTitle">Yeniden adlandır</h2><button class="icon-btn" data-close title="Kapat"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <label class="field col"><span id="nLabel">Yeni ad</span><input type="text" id="nInput" maxlength="120" spellcheck="false"></label>
+    <div class="dlg-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="nOk">Tamam</button></div>
+  </div>
+</div>
+
+<div class="ctx-menu" id="ctxMenu" hidden></div>
+
+<div class="dlg-back" id="autoDlg" hidden>
+  <div class="dlg wide" role="dialog" aria-labelledby="aTitle">
+    <div class="dlg-head"><h2 id="aTitle">Otomatik böl</h2><button class="icon-btn" data-close title="Kapat"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <p class="muted" id="aClip"></p>
+    <div class="seg" role="tablist">
+      <button role="tab" data-mode="scene" class="on">Sahne değişiminden böl</button>
+      <button role="tab" data-mode="silence">Sessiz yerleri kes</button>
+    </div>
+    <div data-pane="scene">
+      <p class="hint">Görüntünün birden değiştiği yerleri bulur ve klibi oralardan böler. Hiçbir şey silinmez.</p>
+      <label class="field col"><span>Hassasiyet</span>
+        <select id="aSens"><option value="low">Düşük, yalnızca belirgin geçişler</option><option value="mid" selected>Orta</option><option value="high">Yüksek, küçük değişimleri de yakala</option></select></label>
+    </div>
+    <div data-pane="silence" hidden>
+      <p class="hint">Konuşma ya da ses olmayan boşlukları bulup çıkarır, arkadaki klipleri boşluk kalmasın diye öne çeker.</p>
+      <label class="field"><span>Sessizlik eşiği</span><input type="range" id="aDb" min="-60" max="-20" step="1" value="-42"><output id="aDbO"></output></label>
+      <label class="field"><span>En kısa boşluk</span><input type="range" id="aMin" min="0.2" max="2" step="0.1" value="0.5"><output id="aMinO"></output></label>
+      <label class="field"><span>Kenar payı</span><input type="range" id="aPad" min="0" max="0.4" step="0.02" value="0.12"><output id="aPadO"></output></label>
+    </div>
+    <div class="bar" id="aBarWrap" hidden><i id="aBar"></i></div>
+    <div class="a-result" id="aResult" hidden>
+      <p id="aSummary"></p>
+      <canvas id="aWave" class="a-wave" hidden></canvas>
+      <div class="a-scenes" id="aScenes"></div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn ghost" data-close>Vazgeç</button>
+      <button class="btn" id="aRun">Analiz et</button>
+      <button class="btn primary" id="aApply" disabled>Uygula</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-back" id="keysDlg" hidden>
+  <div class="dlg" role="dialog" aria-labelledby="kTitle">
+    <div class="dlg-head"><h2 id="kTitle">Klavye kısayolları</h2><button class="icon-btn" data-close title="Kapat"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <dl class="keys">
+      <div><dt><kbd>Boşluk</kbd></dt><dd>Oynat / duraklat</dd></div>
+      <div><dt><kbd>S</kbd> ya da <kbd>Ctrl</kbd>+<kbd>B</kbd></dt><dd>Oynatma kafasından böl</dd></div>
+      <div><dt><kbd>Delete</kbd></dt><dd>Seçili klibi sil</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Oynatma kafasına yazı ekle</dd></div>
+      <div><dt><kbd>Q</kbd> / <kbd>W</kbd></dt><dd>Klibin başını / sonunu oynatma kafasına kadar kırp</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Seçili klibi çoğalt</dd></div>
+      <div><dt><kbd>Shift</kbd>+<kbd>M</kbd></dt><dd>Seçili klibin sesini kapat / aç</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Oynatma kafasına işaret ekle / kaldır</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></dt><dd>Klibi kopyala / kes / oynatma kafasına yapıştır</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>V</kbd></dt><dd>Klibin özelliklerini kopyala / seçili kliplere yapıştır</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd></dt><dd>Tüm klipleri seç (Ctrl/Shift+tık ile tek tek, boş yerde sürükleyerek kutuyla seç)</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>G</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></dt><dd>Seçili klipleri grupla / grubu çöz</dd></div>
+      <div><dt><kbd>Shift</kbd>+<kbd>Delete</kbd></dt><dd>Sil ve boşluğu kapat</dd></div>
+      <div><dt><kbd>V</kbd></dt><dd>Klibi devre dışı bırak / etkinleştir</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>Seçili görüntüyü yatay aynala</dd></div>
+      <div><dt>Sağ tık</dt><dd>Klip, katman, cetvel ve medya için menü</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Geri al / yinele</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Bir kare geri / ileri (Shift ile 1 saniye)</dd></div>
+      <div><dt><kbd>Home</kbd> / <kbd>End</kbd></dt><dd>Başa / sona git</dd></div>
+      <div><dt><kbd>+</kbd> / <kbd>-</kbd></dt><dd>Timeline'ı yakınlaştır / uzaklaştır (Ctrl + tekerlek de olur)</dd></div>
+      <div><dt><kbd>N</kbd></dt><dd>Yakalamayı aç / kapat</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Seçimi kaldır</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></dt><dd>Projeyi kaydet / farklı kaydet</dd></div>
+      <div><dt><kbd>Ctrl</kbd>+<kbd>O</kbd></dt><dd>Proje aç</dd></div>
+    </dl>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fileInput" multiple accept="video/*,audio/*,image/*" hidden>
+<script type="module" src="js/app.js"></script>
+<div id="jobBar" class="job-bar" hidden><b></b><div class="jb-track"><i></i></div><span>%0</span></div>
+</body>
+</html>

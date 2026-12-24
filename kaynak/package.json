@@ -1,0 +1,9 @@
+{
+  "name": "sariaiedit",
+  "productName": "SarıAiEdit",
+  "version": "0.3.0",
+  "description": "SarıAiEdit video düzenleyici",
+  "author": "Sefa Sarı",
+  "main": "main.js",
+  "private": true
+}
