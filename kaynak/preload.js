@@ -60,6 +60,11 @@ contextBridge.exposeInMainWorld('sae', {
     ipcRenderer.on('sae:progress', h);
     return ipcRenderer.invoke('sae:xGif', o).finally(() => ipcRenderer.removeListener('sae:progress', h));
   },
+  xUpscale: (o, onProgress) => {
+    const h = (_e, p) => onProgress?.(p);
+    ipcRenderer.on('sae:progress', h);
+    return ipcRenderer.invoke('sae:xUpscale', o).finally(() => ipcRenderer.removeListener('sae:progress', h));
+  },
   xSaveAll: (o) => ipcRenderer.invoke('sae:xSaveAll', o),
   xFile: (k) => ipcRenderer.invoke('sae:xFile', k),
   defaultDir: () => ipcRenderer.invoke('sae:defaultDir'),

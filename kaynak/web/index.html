@@ -311,7 +311,8 @@
           <section class="ex-sec" id="exVidSec">
             <label class="ex-sec-h"><input type="checkbox" id="exVid" checked><b>Video</b><small>Görüntü ve ses birlikte</small></label>
             <div class="ex-grid">
-              <span>Çözünürlük</span><select id="exRes"><option value="1">Proje boyutu</option><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">2K</option><option value="2160">4K</option><option value="4320">8K</option></select>
+              <span>Çözünürlük</span><select id="exRes"><option value="1">Proje boyutu</option><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">2K</option><option value="2160">4K</option><option value="4320">8K</option></select>
+              <span id="exUpInfo" class="ex-note" hidden></span>
               <span>Bit hızı</span><select id="exQuality"><option value="low">Daha düşük</option><option value="mid" selected>Önerilen</option><option value="high">Daha yüksek</option><option value="custom">Özel</option></select>
               <span class="ex-custom" hidden>Özel bit hızı</span><div class="ex-custom ex-kbps" hidden><input type="number" id="exKbps" min="500" max="400000" step="500" value="20000"><em>kbps</em><select id="exRc"><option value="vbr">VBR (değişken)</option><option value="cbr">CBR (sabit)</option></select></div>
               <span>Codec</span><select id="exCodec"><option value="h264">H.264 (her yerde açılır)</option><option value="hevc">HEVC / H.265 (daha küçük dosya)</option><option value="av1">AV1 (en küçük dosya)</option></select>

@@ -701,6 +701,14 @@ loadExSettings();
 const safeExName = () => ($('#exName').value || state.project.name || 'video').replace(/[\\/:*?"<>|]+/g, '').trim() || 'video';
 
 $('#exportBtn').addEventListener('click', () => openExport(false));
+// 4K'da netleştirme: karelerin işleneceği boyutu verir (720 → 3 kat, 1080 → 2 kat). Kaynak daha büyükse 0 döner,
+// çünkü büyük videoyu küçültüp yeniden büyütmek kaliteyi düşürür.
+function upscaleBase() {
+  const videos = state.clips.map((c) => media(c.mediaId)).filter((m) => m && m.type === 'video' && m.ready);
+  if (!videos.length) return 0;
+  const short = Math.max(...videos.map((m) => Math.min(m.width, m.height)));
+  return short <= 720 ? 720 : short <= 1080 ? 1080 : 0;
+}
 async function openExport(selOnly = false) {
   engine.pause();
   resetSources();
@@ -748,6 +756,9 @@ async function exSync() {
   $('#exStart').disabled = desk() ? !(vid || aud || gif) : $('#exStart').disabled;
   const dur = $('#exSelOnly').checked ? selSpan().dur : duration();
   const size = outputSize(desk() ? Number($('#exRes').value) : 1);
+  const res4k = $('#exRes').value === '2160';
+  $('#exUpInfo').hidden = !res4k;
+  if (res4k) $('#exUpInfo').textContent = upscaleBase() ? 'Video yapay zekâ ile netleştirilerek 4K yapılacak; uzun sürer.' : 'Videon 1080p’den büyük, netleştirme yapılmadan 4K alınacak.';
   let rate = parseRate($('#exFps').value);
   const line = (r) => {
     const f = r ? r[0] / r[1] : 30;
@@ -857,6 +868,7 @@ $('#exStart').addEventListener('click', async () => {
           target: Number($('#exRes').value), fps: parseRate($('#exFps').value), format: $('#exFmt').value,
           video: vid, withAudio: vid && $('#exVidAudio').checked, audio: aud ? { format: $('#exAFmt').value } : null,
           gif: gif ? { height: Number($('#exGifRes').value), fps: 15 } : null,
+          upscale: $('#exRes').value === '2160' && upscaleBase() ? 'fast' : null, upscaleFrom: upscaleBase(),
           loudnorm: $('#exLoud').checked, signal: ac.signal,
           onStage: (x) => { $('#exStage').textContent = x; },
           onProgress: (p, i) => { progress(p); if (i) $('#exPct').textContent = `%${Math.floor(p * 100)} · ${i.n} / ${i.N} kare`; },
@@ -1542,11 +1554,7 @@ function videoTools() {
   return `<h4>Görüntü işlemleri</h4>
     <div class="row-btns job-btns"><button class="btn ghost sm" data-job="stabilize">${ICON('wand')} Görüntüyü sabitle</button>
     <button class="btn ghost sm" data-job="reverse">${ICON('wand')} Ters oynat</button></div>
-    ${J.canJobs() ? '<p class="hint">Titreyen çekimi düzeltir ya da klibi tersten oynatır. Klibin seçili bölümü işlenir.</p>' : DESK_ONLY}
-    <h4>Yapay zekâ ile netleştir</h4>
-    <div class="row-btns job-btns"><button class="btn ghost sm" data-job="enh-fast">${ICON('wand')} Hızlı</button>
-    <button class="btn ghost sm" data-job="enh-quality">${ICON('wand')} Kaliteli (çok yavaş)</button></div>
-    <p class="hint">Videoyu büyütüp ayrıntıları yapay zekâyla tahmin eder (en fazla 4K). Uzun sürer: 1080p videonun 1 dakikası hızlı seçenekte yaklaşık 10 dakika, kaliteli seçenekte saatler. Önce kısa bir bölümde dene.</p>`;
+    ${J.canJobs() ? '<p class="hint">Titreyen çekimi düzeltir ya da klibi tersten oynatır. Klibin seçili bölümü işlenir.</p>' : DESK_ONLY}`;
 }
 function audioTools(m) {
   return `<h4>Ses temizleme</h4>
@@ -1698,9 +1706,6 @@ function bindJobs() {
         } else if (k === 'sep') {
           await J.separateVocals(c);
           toast('Vokal ve müzik iki ayrı ses klibine ayrıldı.');
-        } else if (k === 'enh-fast' || k === 'enh-quality') {
-          await J.enhance(c, k === 'enh-fast' ? 'fast' : 'quality');
-          toast('Klip netleştirildi. Beğenmezsen Ctrl+Z ile geri alabilirsin.');
         } else {
           await J.videoJob(c, k);
           toast(k === 'reverse' ? 'Klip artık tersten oynuyor.' : 'Görüntü sabitlendi.');

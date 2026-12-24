@@ -546,6 +546,8 @@ canvas.tprev { width: 100%; height: 52px; object-fit: cover; }
 .job-bar .jb-track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .job-bar span { font-variant-numeric: tabular-nums; opacity: .75; }
 .job-btns { flex-wrap: wrap; }
+.ex-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.ex-note[hidden] { display: none; }
 .job-btns button { flex: 1 1 130px; white-space: normal; height: auto; padding: 7px 6px; }
 
 /* Dışa aktarmada kapak resmi */

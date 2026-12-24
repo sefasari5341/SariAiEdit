@@ -15,7 +15,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("SarıAiEdit kurulumu")]
 [assembly: AssemblyProduct("SarıAiEdit")]
-[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 class SubStream : Stream {
     Stream s; long start, len, pos;
@@ -33,7 +33,7 @@ class SubStream : Stream {
 class Kurulum : Form {
     const string AD = "SarıAiEdit";
     const string KLASOR = "SariAiEdit";
-    const string SURUM = "0.4.1";
+    const string SURUM = "0.5.0";
     const string LISTE = "kurulum-dosyalari.txt";
     const string ANAHTAR = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SariAiEdit";
     static readonly Color KOYU = Color.FromArgb(21, 23, 28), KART = Color.FromArgb(31, 35, 43), YAZI = Color.FromArgb(229, 231, 235),

@@ -40,12 +40,12 @@ const aborted = () => new DOMException('iptal', 'AbortError');
 // video: video dosyası istensin mi · withAudio: videonun içinde ses olsun mu
 // audio: { format } yalnızca ses dosyası · gif: { height, fps } · format: mp4 | mov · br: özel bit hızı
 // Dönen: { path, size, used, w, h, frames, fps, audio, gif } ya da iptalde null
-export async function exportFrames({ codec, quality, br = null, target = 1, fps = null, format = 'mp4', video = true, withAudio = true, audio = null, gif = null, loudnorm, signal, onStage, onProgress, onCanvas }) {
+export async function exportFrames({ codec, quality, br = null, target = 1, fps = null, format = 'mp4', video = true, withAudio = true, audio = null, gif = null, upscale = null, upscaleFrom = 1080, loudnorm, signal, onStage, onProgress, onCanvas }) {
   const d = duration();
   if (d <= 0) throw new Error('Timeline boş. Önce bir klip ekle.');
   const chk = () => { if (signal?.aborted) throw aborted(); };
   engine.pause();
-  const killOnAbort = () => window.sae.xEnd();
+  const killOnAbort = () => { window.sae.cancelJob(); window.sae.xEnd(); };
   let done = false;
   try {
     onStage?.('Hazırlanıyor');
@@ -54,7 +54,10 @@ export async function exportFrames({ codec, quality, br = null, target = 1, fps 
     signal?.addEventListener('abort', killOnAbort);
     const rate = fps || await autoRate();
     const f = rate[0] / rate[1], N = Math.max(1, Math.round(d * f)), total = N / f;
-    const { w: W, h: H } = outputSize(target);
+    // Netleştirme açıkken (4K) kareler kaynağın boyutunda (720p/1080p) işlenir, sonra yapay zekâ ile 4K'ya büyütülür
+    const up = upscale && video && target === 2160 ? upscale : null;
+    const { w: W, h: H } = outputSize(up ? upscaleFrom || 1080 : target);
+    const big = up ? outputSize(target) : null;
 
     await document.fonts?.ready;
     await Promise.all([...(document.fonts || [])].map((x) => x.load().catch(() => {})));
@@ -82,15 +85,25 @@ export async function exportFrames({ codec, quality, br = null, target = 1, fps 
     // Ekran kartı kodlayıcısı bu boyutta çalışmazsa işlemci
     let tries = Array.isArray(codec) ? [...codec] : codec === 'libx264' ? ['libx264'] : [codec, 'libx264'], last = null;
     for (const enc of tries) {
-      const o = { codec: enc, quality, br, format, noAudio: !withAudio, rate: rate.join('/'), cw: W, w: Math.ceil(W / 4) * 4, h: H, loudnorm, hasAudio };
+      const base = { codec: enc, quality, br, format, noAudio: !withAudio, rate: rate.join('/'), cw: W, w: Math.ceil(W / 4) * 4, h: H, loudnorm, hasAudio };
+      // Netleştirmede ara video en yüksek kalitede yazılır; asıl ayarlar 4K dosyaya uygulanır
+      const o = up ? { ...base, quality: 'high', br: null } : base;
       const pr = await window.sae.xProbe(o);
+      const prBig = up && pr.ok ? await window.sae.xProbe({ ...base, cw: big.w, w: Math.ceil(big.w / 4) * 4, h: big.h }) : null;
       chk();
-      if (!pr.ok) { last = new Error(pr.error || 'kodlayıcı açılamadı'); continue; }
+      if (!pr.ok || (prBig && !prBig.ok)) { last = new Error((prBig || pr).error || 'kodlayıcı açılamadı'); continue; }
       try {
         await renderFrames({ o: { ...o, v: pr.v }, W, H, N, f, rate, chk, signal, onStage, onProgress, onCanvas });
-        const r = await window.sae.xFinish();
+        let r = await window.sae.xFinish();
         chk();
         if (!r.ok) throw new EncoderError(r.error);
+        if (up) {
+          onStage?.('Yapay zekâ ile netleştiriliyor (uzun sürer)');
+          onProgress?.(0);
+          r = await window.sae.xUpscale({ mode: up, w: big.w, h: big.h, rate: rate.join('/'), duration: total, v: prBig.v, codec: enc, cover: !!o.cover }, (p) => onProgress?.(p));
+          chk();
+          if (!r.ok) throw new Error('Netleştirme yapılamadı: ' + (r.error || ''));
+        }
         let gifOut = null;
         if (gif) {
           onStage?.('GIF hazırlanıyor');
@@ -101,7 +114,7 @@ export async function exportFrames({ codec, quality, br = null, target = 1, fps 
           gifOut = { path: g.path, size: g.size };
         }
         done = true;
-        return { path: r.path, size: r.size, used: enc, w: W, h: H, frames: N, fps: f, audio: audioOut, gif: gifOut, video };
+        return { path: r.path, size: r.size, used: enc, w: big ? big.w : W, h: big ? big.h : H, frames: N, fps: f, audio: audioOut, gif: gifOut, video };
       } catch (err) {
         chk();
         if (!(err instanceof EncoderError)) throw err;

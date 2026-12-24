@@ -602,7 +602,8 @@ const stopEnhance = () => { if (upJob) { upJob.cancelled = true; upJob.child?.ki
 ipcMain.handle('sae:cancelJob', () => stopEnhance());
 app.on('will-quit', stopEnhance);
 
-async function enhanceVideo(e, input, start, dur, out, id, mode) {
+// ex: dışa aktarma sonrası netleştirmede hedef boyut, kare hızı ve kodlayıcı ayarları
+async function enhanceVideo(e, input, start, dur, out, id, mode, ex = null) {
   const fail = (err) => ({ code: 1, err });
   const M = UP_MODES[mode];
   if (!M || !fs.existsSync(UP_EXE)) return fail('Netleştirme bileşeni kurulu değil.');
@@ -610,8 +611,16 @@ async function enhanceVideo(e, input, start, dur, out, id, mode) {
   const probe = (await run(['-hide_banner', '-i', input])).err;
   const video = /Stream #.*Video:.*/.exec(probe)?.[0] || '';
   const size = /\b(\d{2,5})x(\d{2,5})\b/.exec(video);
-  if (size && Math.min(+size[1], +size[2]) >= 2160) return fail('Bu video zaten 4K, netleştirmeye gerek yok.');
-  const fps = Math.min(120, parseFloat(/([\d.]+) fps/.exec(video)?.[1]) || 30);
+  if (!ex && size && Math.min(+size[1], +size[2]) >= 2160) return fail('Bu video zaten 4K, netleştirmeye gerek yok.');
+  const rate = ex?.rate?.split('/').map(Number);
+  const fps = rate ? rate[0] / (rate[1] || 1) : Math.min(120, parseFloat(/([\d.]+) fps/.exec(video)?.[1]) || 30);
+  const fpsArg = ex?.rate || String(fps);
+  // 720p'den 4K'ya 3 kat, 1080p'den 2 kat büyütülür
+  const scale = ex && size && mode === 'fast' ? Math.min(3, Math.max(2, Math.round(Math.min(ex.w, ex.h) / Math.min(+size[1], +size[2])))) : M.scale;
+  // Renkler kaymasın: karelere ayırırken ve geri çevirirken aynı renk matrisi kullanılır
+  const hd = !!ex || (size && Math.min(+size[1], +size[2]) >= 720);
+  const tags = hd ? ['-color_range:v:0', 'tv', '-colorspace:v:0', 'bt709', '-color_primaries:v:0', 'bt709', '-color_trc:v:0', 'bt709'] : [];
+  const fit = ex ? `scale=${ex.w}:${ex.h}` : "scale=w='min(iw,3840)':h='min(ih,3840)':force_original_aspect_ratio=decrease:force_divisible_by=2";
   const hasAudio = /Stream #\S+.*Audio:/.test(probe);
   const work = path.join(OUT_DIR(), `net-${id}`);
   const inDir = path.join(work, 'k'), outDir = path.join(work, 'b');
@@ -631,11 +640,11 @@ async function enhanceVideo(e, input, start, dur, out, id, mode) {
       await fs.promises.mkdir(inDir, { recursive: true });
       await fs.promises.mkdir(outDir, { recursive: true });
       const count = Math.min(M.chunk, total - first);
-      let r = await step(['-hide_banner', '-y', '-ss', String(start + first / fps), '-i', input, '-an', '-vf', `fps=${fps}`, '-frames:v', String(count), path.join(inDir, '%05d.png')]);
+      let r = await step(['-hide_banner', '-y', '-ss', String(start + first / fps), '-i', input, '-an', '-vf', `fps=${fpsArg}${hd ? ',scale=in_color_matrix=bt709' : ''},format=rgb24`, '-frames:v', String(count), path.join(inDir, '%05d.png')]);
       if (r.code !== 0) return r;
       const made = (await fs.promises.readdir(inDir)).length;
       if (!made) break;
-      const upArgs = () => ['-i', inDir, '-o', outDir, '-m', path.join(UP_DIR, 'models'), '-n', M.model, '-s', String(M.scale), '-t', String(tile), '-f', 'jpg'];
+      const upArgs = () => ['-i', inDir, '-o', outDir, '-m', path.join(UP_DIR, 'models'), '-n', M.model, '-s', String(scale), '-t', String(tile), '-f', 'jpg'];
       const timer = setInterval(async () => {
         const n = (await fs.promises.readdir(outDir).catch(() => [])).length;
         e.sender.send('sae:progress', Math.min(0.98, (first + n) / total));
@@ -648,9 +657,9 @@ async function enhanceVideo(e, input, start, dur, out, id, mode) {
         if (r.code !== 0 || !(await done())) return job.cancelled ? r : fail('Netleştirme tamamlanamadı. Ekran kartı belleği yetmemiş olabilir.');
       } finally { clearInterval(timer); }
       const part = path.join(work, `p${i}.mp4`);
-      r = await step(['-hide_banner', '-y', '-framerate', String(fps), '-i', path.join(outDir, '%05d.jpg'),
-        '-vf', "scale=w='min(iw,3840)':h='min(ih,3840)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p",
-        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-video_track_timescale', '90000', part]);
+      r = await step(['-hide_banner', '-y', '-framerate', fpsArg, '-i', path.join(outDir, '%05d.jpg'),
+        '-vf', `${fit}${hd ? ':out_color_matrix=bt709:out_range=tv' : ''},format=yuv420p`,
+        ...(ex ? ex.v : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17']), ...tags, '-video_track_timescale', '90000', part]);
       if (r.code !== 0) return r;
       parts.push(part);
     }
@@ -658,7 +667,11 @@ async function enhanceVideo(e, input, start, dur, out, id, mode) {
     const list = path.join(work, 'liste.txt');
     await fs.promises.writeFile(list, parts.map((x) => `file '${x.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
     const args = ['-hide_banner', '-y', '-f', 'concat', '-safe', '0', '-i', list];
-    if (hasAudio) args.push('-ss', String(start), '-t', String(dur), '-i', input, '-map', '0:v', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k');
+    if (ex) { // dışa aktarılan dosyanın sesi ve kapak resmi olduğu gibi alınır
+      args.push('-i', input, '-map', '0:v', '-map', '1:a?', '-c:a', 'copy');
+      if (ex.cover) args.push('-map', '1:v:1?', '-disposition:v:1', 'attached_pic');
+      if (ex.hevc) args.push('-tag:v:0', 'hvc1');
+    } else if (hasAudio) args.push('-ss', String(start), '-t', String(dur), '-i', input, '-map', '0:v', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k');
     args.push('-c:v', 'copy', '-movflags', '+faststart', out);
     return await step(args);
   } finally {
@@ -666,6 +679,21 @@ async function enhanceVideo(e, input, start, dur, out, id, mode) {
     await fs.promises.rm(work, { recursive: true, force: true }).catch(() => {});
   }
 }
+
+// Dışa aktarılan videoyu yapay zekâ ile istenen boyuta büyütür (1080p işlenen video 4K olur)
+ipcMain.handle('sae:xUpscale', async (e, { mode, w, h, rate, duration, v, codec, cover }) => {
+  const x = X;
+  if (!x || !x.out || !fs.existsSync(x.out)) return { ok: false, error: 'Önce video oluşturulmalı.' };
+  await fs.promises.mkdir(OUT_DIR(), { recursive: true });
+  const out = path.join(x.dir, 'net' + path.extname(x.out));
+  const hevc = codec.startsWith('hevc') || codec === 'libx265';
+  const r = await enhanceVideo(e, x.out, 0, duration, out, 'x' + Date.now().toString(36), mode, { w, h, rate, v, hevc, cover });
+  if (r.code !== 0) return { ok: false, error: r.err.split('\n').filter((l) => l.trim()).slice(-2).join(' ') };
+  if (X !== x) return { ok: false, error: 'iptal' };
+  await fs.promises.rm(x.out, { force: true });
+  x.out = out;
+  return { ok: true, path: out, size: (await fs.promises.stat(out)).size };
+});
 
 // Ses değiştirici ön ayarları
 const VOICES = {

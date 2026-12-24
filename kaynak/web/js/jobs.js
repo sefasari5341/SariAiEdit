@@ -153,35 +153,6 @@ export function videoJob(c, kind) {
   });
 }
 
-// Yapay zekâ ile netleştirme: klibin seçili bölümü büyütülüp netleştirilir, klip yeni dosyaya geçer.
-export function enhance(c, mode) {
-  const m = media(c.mediaId);
-  return run('Netleştiriliyor', async (set) => {
-    const el = document.getElementById('jobBar');
-    const label = el?.querySelector('b'), stop = el?.querySelector('button');
-    const t0 = Date.now();
-    if (stop) { stop.hidden = false; stop.onclick = () => { stop.hidden = true; window.sae.cancelJob(); }; }
-    try {
-      const r = await window.sae.ffjob({ kind: 'enhance', preset: mode, src: await srcOf(m), start: c.in, dur: srcLen(c), duration: srcLen(c) }, (p) => {
-        set(p);
-        if (label && p > 0.02) {
-          const min = Math.ceil((Date.now() - t0) / p * (1 - p) / 60000);
-          label.textContent = `Netleştiriliyor · kalan yaklaşık ${min >= 90 ? Math.round(min / 60) + ' saat' : min + ' dk'}`;
-        }
-      });
-      if (!r.ok) throw new Error(r.error || 'Netleştirilemedi');
-      const nm = await importPath(r.path, `${baseName(m.name)} (net).mp4`);
-      const oldIn = c.in;
-      edit(() => {
-        // Aynı kaynağı kullanan bağlı ses klibi de yeni dosyaya geçer
-        for (const a of state.clips) if (a.linkId === c.id && a.mediaId === m.id) { a.mediaId = nm.id; a.in = Math.max(0, a.in - oldIn); }
-        c.mediaId = nm.id; c.in = 0;
-      });
-      return nm;
-    } finally { if (stop) stop.hidden = true; }
-  });
-}
-
 // ---- Proxy: 1440p ve üstü videolar için arka planda 720p hafif kopya ----
 const proxyQueue = [];
 let proxyBusy = false;
