@@ -1542,7 +1542,11 @@ function videoTools() {
   return `<h4>Görüntü işlemleri</h4>
     <div class="row-btns job-btns"><button class="btn ghost sm" data-job="stabilize">${ICON('wand')} Görüntüyü sabitle</button>
     <button class="btn ghost sm" data-job="reverse">${ICON('wand')} Ters oynat</button></div>
-    ${J.canJobs() ? '<p class="hint">Titreyen çekimi düzeltir ya da klibi tersten oynatır. Klibin seçili bölümü işlenir.</p>' : DESK_ONLY}`;
+    ${J.canJobs() ? '<p class="hint">Titreyen çekimi düzeltir ya da klibi tersten oynatır. Klibin seçili bölümü işlenir.</p>' : DESK_ONLY}
+    <h4>Yapay zekâ ile netleştir</h4>
+    <div class="row-btns job-btns"><button class="btn ghost sm" data-job="enh-fast">${ICON('wand')} Hızlı</button>
+    <button class="btn ghost sm" data-job="enh-quality">${ICON('wand')} Kaliteli (çok yavaş)</button></div>
+    <p class="hint">Videoyu büyütüp ayrıntıları yapay zekâyla tahmin eder (en fazla 4K). Uzun sürer: 1080p videonun 1 dakikası hızlı seçenekte yaklaşık 10 dakika, kaliteli seçenekte saatler. Önce kısa bir bölümde dene.</p>`;
 }
 function audioTools(m) {
   return `<h4>Ses temizleme</h4>
@@ -1694,6 +1698,9 @@ function bindJobs() {
         } else if (k === 'sep') {
           await J.separateVocals(c);
           toast('Vokal ve müzik iki ayrı ses klibine ayrıldı.');
+        } else if (k === 'enh-fast' || k === 'enh-quality') {
+          await J.enhance(c, k === 'enh-fast' ? 'fast' : 'quality');
+          toast('Klip netleştirildi. Beğenmezsen Ctrl+Z ile geri alabilirsin.');
         } else {
           await J.videoJob(c, k);
           toast(k === 'reverse' ? 'Klip artık tersten oynuyor.' : 'Görüntü sabitlendi.');

@@ -90,9 +90,10 @@ ipcMain.handle('sae:save', async (_e, { name, data }) => {
 ipcMain.handle('sae:reveal', (_e, p) => { if (typeof p === 'string' && fs.existsSync(p)) shell.showItemInFolder(p); });
 
 // ---- FFmpeg ----
-function run(args, onLine) {
+function run(args, onLine, exe = FFMPEG, onStart) {
   return new Promise((resolve) => {
-    const p = spawn(FFMPEG, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = spawn(exe, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    onStart?.(p);
     let err = '';
     p.stderr.on('data', (d) => { const s = d.toString(); err = (err + s).slice(-4000); onLine?.(s); });
     p.on('error', (e) => resolve({ code: -1, err: String(e) }));
@@ -580,6 +581,81 @@ async function reverseVideo(e, input, start, dur, out, id) {
   return r;
 }
 
+// Yapay zekâ ile netleştirme (Real-ESRGAN, ekran kartında). Disk dolmasın diye video küçük parçalar
+// halinde karelere ayrılır, büyütülür, yeniden videoya çevrilir; sonda parçalar ve asıl ses birleştirilir.
+const UP_DIR = app.isPackaged ? path.join(process.resourcesPath, 'netlestir') : path.join(__dirname, 'vendor', 'netlestir');
+const UP_EXE = path.join(UP_DIR, 'realesrgan-ncnn-vulkan.exe');
+const UP_MODES = { fast: { model: 'realesr-animevideov3', scale: 2, chunk: 90 }, quality: { model: 'realesrgan-x4plus', scale: 4, chunk: 24 } };
+let upJob = null;
+const stopEnhance = () => { if (upJob) { upJob.cancelled = true; upJob.child?.kill(); } };
+ipcMain.handle('sae:cancelJob', () => stopEnhance());
+app.on('will-quit', stopEnhance);
+
+async function enhanceVideo(e, input, start, dur, out, id, mode) {
+  const fail = (err) => ({ code: 1, err });
+  const M = UP_MODES[mode];
+  if (!M || !fs.existsSync(UP_EXE)) return fail('Netleştirme bileşeni kurulu değil.');
+  if (!(dur > 0)) return fail('Süre bilinmiyor');
+  const probe = (await run(['-hide_banner', '-i', input])).err;
+  const video = /Stream #.*Video:.*/.exec(probe)?.[0] || '';
+  const size = /\b(\d{2,5})x(\d{2,5})\b/.exec(video);
+  if (size && Math.min(+size[1], +size[2]) >= 2160) return fail('Bu video zaten 4K, netleştirmeye gerek yok.');
+  const fps = Math.min(120, parseFloat(/([\d.]+) fps/.exec(video)?.[1]) || 30);
+  const hasAudio = /Stream #\S+.*Audio:/.test(probe);
+  const work = path.join(OUT_DIR(), `net-${id}`);
+  const inDir = path.join(work, 'k'), outDir = path.join(work, 'b');
+  const job = upJob = { cancelled: false, child: null };
+  const step = async (args, exe) => {
+    if (job.cancelled) return { code: 1, err: 'İşlem durduruldu.' };
+    const r = await run(args, null, exe, (p) => { job.child = p; });
+    return job.cancelled ? { code: 1, err: 'İşlem durduruldu.' } : r;
+  };
+  const total = Math.max(1, Math.round(dur * fps));
+  const parts = [];
+  let tile = 0;
+  try {
+    for (let first = 0, i = 0; first < total; first += M.chunk, i++) {
+      await fs.promises.rm(inDir, { recursive: true, force: true });
+      await fs.promises.rm(outDir, { recursive: true, force: true });
+      await fs.promises.mkdir(inDir, { recursive: true });
+      await fs.promises.mkdir(outDir, { recursive: true });
+      const count = Math.min(M.chunk, total - first);
+      let r = await step(['-hide_banner', '-y', '-ss', String(start + first / fps), '-i', input, '-an', '-vf', `fps=${fps}`, '-frames:v', String(count), path.join(inDir, '%05d.png')]);
+      if (r.code !== 0) return r;
+      const made = (await fs.promises.readdir(inDir)).length;
+      if (!made) break;
+      const upArgs = () => ['-i', inDir, '-o', outDir, '-m', path.join(UP_DIR, 'models'), '-n', M.model, '-s', String(M.scale), '-t', String(tile), '-f', 'jpg'];
+      const timer = setInterval(async () => {
+        const n = (await fs.promises.readdir(outDir).catch(() => [])).length;
+        e.sender.send('sae:progress', Math.min(0.98, (first + n) / total));
+      }, 700);
+      try {
+        r = await step(upArgs(), UP_EXE);
+        const done = async () => (await fs.promises.readdir(outDir)).length >= made;
+        // Ekran kartı belleği yetmezse daha küçük parçalarla yeniden dener
+        if (!job.cancelled && !tile && (r.code !== 0 || !(await done()))) { tile = 128; r = await step(upArgs(), UP_EXE); }
+        if (r.code !== 0 || !(await done())) return job.cancelled ? r : fail('Netleştirme tamamlanamadı. Ekran kartı belleği yetmemiş olabilir.');
+      } finally { clearInterval(timer); }
+      const part = path.join(work, `p${i}.mp4`);
+      r = await step(['-hide_banner', '-y', '-framerate', String(fps), '-i', path.join(outDir, '%05d.jpg'),
+        '-vf', "scale=w='min(iw,3840)':h='min(ih,3840)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p",
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-video_track_timescale', '90000', part]);
+      if (r.code !== 0) return r;
+      parts.push(part);
+    }
+    if (!parts.length) return fail('Videodan kare alınamadı.');
+    const list = path.join(work, 'liste.txt');
+    await fs.promises.writeFile(list, parts.map((x) => `file '${x.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+    const args = ['-hide_banner', '-y', '-f', 'concat', '-safe', '0', '-i', list];
+    if (hasAudio) args.push('-ss', String(start), '-t', String(dur), '-i', input, '-map', '0:v', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k');
+    args.push('-c:v', 'copy', '-movflags', '+faststart', out);
+    return await step(args);
+  } finally {
+    upJob = null;
+    await fs.promises.rm(work, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 // Ses değiştirici ön ayarları
 const VOICES = {
   chipmunk: 'rubberband=pitch=1.65:formant=shifted',
@@ -622,6 +698,15 @@ ipcMain.handle('sae:ffjob', async (e, { kind, src, start = 0, dur = 0, duration 
     try {
       const r = await reverseVideo(e, input, start, dur || duration, out, id);
       return r.code === 0 ? { ok: true, path: out } : ffErr(r);
+    } finally { if (tmpIn) fs.promises.unlink(tmpIn).catch(() => {}); }
+  } else if (kind === 'enhance') {
+    out = path.join(OUT_DIR(), `net-${id}.mp4`);
+    try {
+      await fs.promises.mkdir(OUT_DIR(), { recursive: true });
+      const r = await enhanceVideo(e, input, start, dur || duration, out, id, preset);
+      if (r.code === 0) return { ok: true, path: out };
+      await fs.promises.rm(out, { force: true });
+      return /^(İşlem|Netleştirme|Bu video|Videodan|Süre)/.test(r.err) ? { ok: false, error: r.err } : ffErr(r);
     } finally { if (tmpIn) fs.promises.unlink(tmpIn).catch(() => {}); }
   } else if (kind === 'stabilize') {
     out = path.join(OUT_DIR(), `sabit-${id}.mp4`);

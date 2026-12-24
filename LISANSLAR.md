@@ -15,6 +15,7 @@
 | MediaPipe Tasks Vision ve Selfie Segmentation modeli | Arka plan silme | Apache 2.0 | https://github.com/google-ai-edge/mediapipe |
 | Yazı tipleri: Anton, Bangers, Bebas Neue, Manrope, Montserrat, Pacifico, Playfair Display, Poppins | Arayüz ve yazılar | SIL OFL 1.1 | https://github.com/google/fonts |
 | Permanent Marker yazı tipi | Yazılar | Apache 2.0 | https://github.com/google/fonts |
+| Real-ESRGAN (ncnn-vulkan sürümü ve modelleri) | Görüntü netleştirme | BSD 3-Clause (model), MIT (çalıştırıcı) | https://github.com/xinntao/Real-ESRGAN ve https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan |
 | Electron / Chromium | Uygulama çatısı | MIT ve diğerleri | LICENSE.electron.txt, LICENSES.chromium.html |
 
 FFmpeg ayrı bir program (ffmpeg.exe) olarak çalıştırılır. GPL v3 metni: https://www.gnu.org/licenses/gpl-3.0.txt

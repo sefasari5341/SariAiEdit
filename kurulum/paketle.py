@@ -7,7 +7,7 @@ from pathlib import Path
 
 BURADA = Path(__file__).resolve().parent
 KOK = BURADA.parent
-PROGRAM = KOK / 'SariAiEdit'
+PROGRAM = KOK / 'gelistirme' / 'SariAiEdit'
 KAYNAK = KOK / 'kaynak' if (KOK / 'kaynak').is_dir() and not (KOK / 'kaynak-0.2.0').is_dir() else KOK / 'kaynak-0.2.0'
 SURUM = json.loads((KAYNAK / 'package.json').read_text(encoding='utf-8'))['version']
 CIKTI = BURADA / 'cikti'

@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('sae', {
     ipcRenderer.on('sae:progress', h);
     return ipcRenderer.invoke('sae:aijob', o).finally(() => ipcRenderer.removeListener('sae:progress', h));
   },
+  cancelJob: () => ipcRenderer.invoke('sae:cancelJob'),
   pathOf: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   fileUrl: (p) => 'app://editor/__file/' + encodeURIComponent(p),
   exists: (p) => ipcRenderer.invoke('sae:exists', p),
